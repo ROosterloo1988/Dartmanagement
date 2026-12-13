@@ -1342,6 +1342,7 @@ function vSlips() {
 function vMenu() {
   const s = state;
   let h = '<div class="card"><h2>Toernooi</h2><div class="set"><label>Naam van het toernooi</label><input data-c="tname" value="' + esc(s.name) + '" maxlength="60" style="width:100%"></div></div>';
+  h += appCard();
   h += '<div class="card"><h2>Back-up</h2><p>Alles wordt automatisch in deze browser opgeslagen' + (lastSaved ? ' (laatst om ' + lastSaved.toLocaleTimeString('nl-NL') + ')' : '') + '. Maak tussendoor een back-up-bestand voor de zekerheid.</p><div class="row"><button class="pri" data-a="export">⬇ Back-up exporteren</button><button data-a="import">⬆ Back-up importeren</button></div></div>';
   if (s.ko && s.phase === 'knockout') {
     h += '<div class="card"><h2>Borden (knock-out)</h2><p class="hint">Zet een bord buiten gebruik als het (tijdelijk) niet beschikbaar is.</p><div class="row">' + s.ko.boards.map(b => '<button data-a="boardOff" data-n="' + b.n + '" class="' + (b.off ? 'danger' : '') + '">Bord ' + b.n + ': ' + (b.off ? 'buiten gebruik' : b.matchId ? 'bezet' : 'vrij') + '</button>').join('') + '</div><div class="row" style="margin-top:.6rem">' + setRow('boards', 'Aantal borden', s.settings.boards, 1, 40) + '</div></div>';
@@ -1701,6 +1702,7 @@ const A = {
   },
   slipStats: () => mutate('Kolommen 180/HF ' + (state.settings.slipStats !== false ? 'uit' : 'aan'), s => { s.settings.slipStats = s.settings.slipStats === false; }),
   theme: ds => { ui.theme = ds.v || (ui.theme === 'donker' ? 'licht' : 'donker'); saveUI(); render(); },
+  install: async () => { if (!installPrompt) return; installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) {} installPrompt = null; render(); },
   export: () => exportBackup(),
   import: () => $('#importFile').click(),
   wake: () => { ui.wake = !ui.wake; setWake(ui.wake); saveUI(); render(); },
@@ -1767,6 +1769,26 @@ window.addEventListener('pointerup', e => {
   else render();
 });
 window.addEventListener('pointercancel', () => { if (drag) { if (drag.ghost) drag.ghost.remove(); drag.el.classList.remove('dragging'); clearHover(); drag = null; } });
+
+/* ---------- webapp (PWA): alleen als de app via een website wordt geopend ---------- */
+let installPrompt = null;
+const isWeb = /^https?:$/.test(location.protocol);
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if (isWeb) {
+  [['manifest', 'manifest.webmanifest'], ['icon', 'icons/icoon.svg'], ['apple-touch-icon', 'icons/icoon-180.png']].forEach(([rel, href]) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (ui.view === 'menu') render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast('App geïnstalleerd'); if (ui.view === 'menu') render(); });
+function appCard() {
+  let h = '<div class="card"><h2>App installeren</h2>';
+  if (isStandalone()) h += '<p class="ok">✓ Je gebruikt Darttoernooi als geïnstalleerde app.</p>';
+  else if (installPrompt) h += '<p>Zet Darttoernooi als app op je tablet: eigen icoon, volledig scherm en ook zonder internet te openen.</p><button class="pri big" data-a="install">📲 Installeren als app</button>';
+  else if (isWeb) h += '<p>Zet Darttoernooi als app op het beginscherm:</p><ul><li><b>iPad / iPhone (Safari):</b> tik op Deel <span class="pill">⬆</span> en kies <b>Zet op beginscherm</b>.</li><li><b>Android (Chrome):</b> menu <span class="pill">⋮</span> → <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</li></ul>';
+  else h += '<p>Je hebt de app nu als los bestand geopend. Dat werkt prima offline. Wil je een app-icoon op het beginscherm? Open dan de online versie (website) één keer en installeer hem van daaruit.</p>';
+  if (isWeb) h += '<p class="hint">Na de eerste keer openen werkt de app ook zonder internet. Je gegevens blijven op dit apparaat. Let op: de online versie en het losse bestand hebben elk hun eigen opslag; zet gegevens over met Back-up exporteren/importeren.</p>';
+  return h + '</div>';
+}
 
 /* ---------- start ---------- */
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
