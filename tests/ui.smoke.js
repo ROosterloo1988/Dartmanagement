@@ -8,6 +8,8 @@ const FILE = 'file://' + path.join(__dirname, '..', 'darttoernooi.html');
 const SHOTS = process.argv[2] || null;
 const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 6], [37, 2], [24, 4], [8, 4], [13, 6]];
 
+async function hideToast(page) { await page.addStyleTag({ content: '#toast{display:none!important}' }); await page.waitForTimeout(100); }
+
 (async () => {
   const browser = await chromium.launch();
   let fails = 0;
@@ -37,7 +39,7 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
       while (await page.evaluate(() => window.__dart.state.settings.boards) < B) await page.click('[data-a="step"][data-k="boards"][data-d="1"]');
       const nProps = await page.locator('[data-a="choose"]').count();
       if (nProps < 3) throw new Error('minder dan 3 voorstellen: ' + nProps);
-      if (SHOTS && N === 24 && B === 6) await page.screenshot({ path: path.join(SHOTS, 'voorstellen.png'), fullPage: true });
+      if (SHOTS && N === 24 && B === 6) { await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'voorstellen.png'), fullPage: true }); }
       await page.click('[data-a="choose"]');
       await page.click('[data-a="redraw"]');
       // tik-verplaatsen: speler uit poule A naar poule B
@@ -57,7 +59,7 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
         const sw = await page.evaluate(([x, y]) => { const s = window.__dart.state; return s.pools[0].players.includes(y) && s.pools[1].players.includes(x); }, [ida, idb]);
         if (!sw) throw new Error('slepen/wisselen werkt niet');
       }
-      if (SHOTS && N === 24 && B === 6) await page.screenshot({ path: path.join(SHOTS, 'poules.png'), fullPage: true });
+      if (SHOTS && N === 24 && B === 6) { await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'poules.png'), fullPage: true }); }
       await page.click('[data-a="startPools"]');
       await page.click('[data-a="go"][data-v="rank"]');
       // eindstanden: per poule alle spelers aantikken (laatste gaat automatisch)
@@ -71,16 +73,23 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
       await page.locator('.rk[data-i="0"]:not(.placed)').first().click();
       const allDone = await page.evaluate(() => window.__dart.state.pools.every(p => p.ranking.length === p.players.length));
       if (!allDone) throw new Error('niet alle poules afgerond');
-      if (SHOTS && N === 24 && B === 6) await page.screenshot({ path: path.join(SHOTS, 'eindstanden.png'), fullPage: true });
+      if (SHOTS && N === 24 && B === 6) { await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'eindstanden.png'), fullPage: true }); }
       await page.click('[data-a="go"][data-v="ko"]');
       await page.click('[data-a="third"][data-k="thirdW"]');
       await page.click('[data-a="genKO"]');
       const checks = await page.locator('.check').allInnerTexts();
       if (!checks.length || checks.some(t => t.includes('Waarschuwing'))) throw new Error('controle: ' + checks.join(' / '));
-      if (SHOTS && N === 24 && B === 6) await page.screenshot({ path: path.join(SHOTS, 'schema.png'), fullPage: true });
+      if (SHOTS && N === 24 && B === 6) { await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'schema.png'), fullPage: true }); }
       // spelen via Briefjes
       await page.click('[data-a="go"][data-v="slips"]');
-      if (SHOTS && N === 24 && B === 6) await page.screenshot({ path: path.join(SHOTS, 'briefjes.png'), fullPage: true });
+      if (SHOTS && N === 24 && B === 6) {
+        await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'briefjes.png'), fullPage: true });
+        await page.click('[data-a="go"][data-v="dash"]'); await page.setViewportSize({ width: 800, height: 1280 });
+        await page.locator('.bcard[data-a="match"]').first().click(); await hideToast(page);
+        await page.screenshot({ path: path.join(SHOTS, 'staand-uitslag.png') });
+        await page.click('#modal .dlg-btns .pri'); await page.setViewportSize({ width: 1280, height: 800 });
+        await page.click('[data-a="go"][data-v="slips"]');
+      }
       let played = 0, undoTested = false;
       for (let guard = 0; guard < 200; guard++) {
         const btn = page.locator('.slip [data-a="match"].pri').first();
@@ -96,7 +105,7 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
       await page.click('[data-a="go"][data-v="ko"]');
       const champ = await page.locator('.champ').count();
       if (!champ) throw new Error('geen kampioen getoond');
-      if (SHOTS && N === 24 && B === 6) { await page.click('[data-a="go"][data-v="dash"]'); await page.screenshot({ path: path.join(SHOTS, 'overzicht.png'), fullPage: true }); }
+      if (SHOTS && N === 24 && B === 6) { await page.click('[data-a="go"][data-v="dash"]'); await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'overzicht.png'), fullPage: true }); }
       // herladen: data blijft
       await page.reload();
       const kept = await page.evaluate(() => window.__dart.state.phase);
@@ -120,7 +129,7 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
       console.log(`OK  ${label}: ${P} poules, ${played} knock-outwedstrijden gespeeld`);
     } catch (e) {
       fails++; console.log(`FOUT ${label}: ${e.message}`);
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `fout-${N}-${B}.png`), fullPage: true });
+      if (SHOTS) await hideToast(page); await page.screenshot({ path: path.join(SHOTS, `fout-${N}-${B}.png`), fullPage: true });
     }
     await ctx.close();
   }
@@ -128,7 +137,7 @@ const SCEN = [[8, 2], [13, 4], [24, 6], [37, 4], [37, 6], [13, 2], [24, 2], [8, 
   {
     const ctx = await browser.newContext({ viewport: { width: 800, height: 1280 } });
     const page = await ctx.newPage(); await page.goto(FILE);
-    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'staand.png') });
+    if (SHOTS) { await hideToast(page); await page.screenshot({ path: path.join(SHOTS, 'staand-start.png') }); }
     await ctx.close();
   }
   await browser.close();
