@@ -658,7 +658,7 @@ L.suggestTeller = function (st, res, d, b, busy) {
   const key = p => [pending.has(p.id) ? 1 : 0, reserved.has(p.id) ? 1 : 0, cnt[p.id] || 0, qpos[p.id] || 0];
   cands.sort((x, y) => { const a = key(x), c = key(y); for (let k = 0; k < a.length; k++) if (a[k] !== c[k]) return a[k] - c[k]; return x.name.localeCompare(y.name); });
   const best = cands[0];
-  return { pid: best ? best.id : null, rule: false, why: note + (best ? (pending.has(best.id) ? ' – voorstel: speler die nog moet spelen' : ' – voorstel: uitgeschakelde speler') : ' – geen teller beschikbaar') };
+  return { pid: best ? best.id : null, rule: false, why: note + (best ? (pending.has(best.id) ? ' – voorstel: speler die nog moet spelen' : ' – voorstel: uitgeschakelde speler') : ' – geen vrije speler: iedereen speelt of telt al. Regel zelf een teller of kies er een handmatig.') };
 };
 L.koRefresh = function (st) {
   const ko = st.ko; if (!ko) return;
@@ -884,6 +884,8 @@ function tag(pid) {
   for (const k of ['W', 'L']) { const br = state.ko.brackets[k]; if (!br) continue; const e = br.ent.find(x => x.pid === pid); if (e) return e.place + (state.pools[e.pool] ? state.pools[e.pool].name : ''); }
   return '';
 }
+const NO_TELLER = 'geen vrije speler (zelf regelen)';
+function tellerTxt(m) { return m && m.teller ? pname(m.teller) : NO_TELLER; }
 function brTitle(k) { return k === 'W' ? 'Winnaarsronde' : 'Verliezersronde'; }
 function matchLabel(d) { return brTitle(d.br) + ' – ' + (d.third ? 'Wedstrijd om 3e/4e plaats' : DL.roundName(d.size, d.r)); }
 function poolDone(p) { return p.players.length > 0 && p.ranking.length === p.players.length; }
@@ -1020,7 +1022,7 @@ function boardCard(b, res) {
   const cls = m.playing ? 'playing' : m.slip ? 'written' : 'assigned';
   const st = m.playing ? '<span class="pill busy">Bezig</span>' : m.slip ? '<span class="pill blue">Briefje geschreven</span>' : '<span class="pill blue">Klaar om te beginnen</span>';
   return '<button class="bcard ' + cls + '" data-a="match" data-id="' + d.id + '"><div class="bn">Bord ' + b.n + '</div>' + st +
-    '<div class="vs">' + esc(pname(d.players[0])) + ' <span class="muted">vs</span> ' + esc(pname(d.players[1])) + '</div><div class="muted">' + esc(matchLabel(d)) + '</div><div>Teller: <b>' + esc(pname(m.teller)) + '</b></div></button>';
+    '<div class="vs">' + esc(pname(d.players[0])) + ' <span class="muted">vs</span> ' + esc(pname(d.players[1])) + '</div><div class="muted">' + esc(matchLabel(d)) + '</div><div>Teller: <b>' + esc(tellerTxt(m)) + '</b></div></button>';
 }
 
 /* ---------- INSCHRIJVEN ---------- */
@@ -1230,7 +1232,7 @@ function matchBox(d) {
   if (d.bye) return '<div class="match st-bye"><div class="mh">Vrijloting</div><div class="pl win">' + esc(pname(d.winner)) + ' <small>' + tag(d.winner) + '</small></div><div class="pl tbd">— vrij —</div></div>';
   const m = d.meta || {};
   let head = '';
-  if (d.status === 'bord') head = '<b style="color:var(--text)">Bord ' + m.board + '</b>' + (m.playing ? ' · bezig' : m.slip ? ' · briefje ✓' : '') + ' · Teller: ' + esc(pname(m.teller));
+  if (d.status === 'bord') head = '<b style="color:var(--text)">Bord ' + m.board + '</b>' + (m.playing ? ' · bezig' : m.slip ? ' · briefje ✓' : '') + ' · Teller: ' + esc(tellerTxt(m));
   else if (d.status === 'gespeeld') head = 'Gespeeld' + (m.playedOn ? ' op bord ' + m.playedOn : '') + (m.teller ? ' · Teller: ' + esc(pname(m.teller)) : '');
   else if (d.status === 'gereed') head = 'Wacht op een vrij bord';
   else head = 'Wacht op spelers';
@@ -1278,7 +1280,7 @@ function matchModal(d, res) {
     if (d.winner && !DL.koCanEdit(res, d)) h += '<p class="warn">Deze uitslag is vastgezet omdat de volgende wedstrijd al gespeeld is.</p>';
   }
   if (d.status === 'bord' || (d.status === 'gespeeld' && m.teller)) {
-    h += '<div class="card" style="margin-top:.6rem"><div class="row"><div>Teller: <b class="big">' + esc(pname(m.teller)) + '</b><div class="why">' + esc(m.tellerWhy || '') + '</div></div><div class="spacer"></div>' + (d.status === 'bord' ? '<button data-a="tellerPick" data-id="' + d.id + '">Teller wijzigen</button>' : '') + '</div></div>';
+    h += '<div class="card" style="margin-top:.6rem"><div class="row"><div>Teller: <b class="big">' + esc(tellerTxt(m)) + '</b><div class="why">' + esc(m.tellerWhy || '') + '</div></div><div class="spacer"></div>' + (d.status === 'bord' ? '<button data-a="tellerPick" data-id="' + d.id + '">Teller wijzigen</button>' : '') + '</div></div>';
   }
   if (d.status === 'bord') {
     h += '<div class="row"><button data-a="slip" data-id="' + d.id + '" class="' + (m.slip ? 'on' : '') + '">✎ Briefje geschreven' + (m.slip ? ' ✓' : '') + '</button><button data-a="playing" data-id="' + d.id + '" class="' + (m.playing ? 'on' : '') + '">▶ Bezig' + (m.playing ? ' ✓' : '') + '</button></div>';
@@ -1322,7 +1324,7 @@ function vSlips() {
   for (const d of on) {
     const m = d.meta;
     const conflict = m.teller && DL.busySet(s, res, d.id).has(m.teller);
-    h += '<div class="slip ' + (m.playing ? 'playing' : m.slip ? 'written' : '') + '"><div class="sline"><span class="sb">Bord ' + m.board + '</span><span class="sep">|</span><span>' + esc(matchLabel(d)) + '</span><span class="sep">|</span><span><b>' + esc(pname(d.players[0])) + '</b> vs <b>' + esc(pname(d.players[1])) + '</b></span><span class="sep">|</span><span>Teller: <b>' + esc(pname(m.teller)) + '</b></span></div>' +
+    h += '<div class="slip ' + (m.playing ? 'playing' : m.slip ? 'written' : '') + '"><div class="sline"><span class="sb">Bord ' + m.board + '</span><span class="sep">|</span><span>' + esc(matchLabel(d)) + '</span><span class="sep">|</span><span><b>' + esc(pname(d.players[0])) + '</b> vs <b>' + esc(pname(d.players[1])) + '</b></span><span class="sep">|</span><span>Teller: <b>' + esc(tellerTxt(m)) + '</b></span></div>' +
       '<div class="why">' + esc(m.tellerWhy || '') + (conflict ? ' <span class="warn">⚠ Deze teller is ook elders bezig!</span>' : '') + '</div>' +
       '<div class="sbtns noprint"><button data-a="slip" data-id="' + d.id + '" class="' + (m.slip ? 'on' : '') + '">✎ Briefje geschreven' + (m.slip ? ' ✓' : '') + '</button><button data-a="playing" data-id="' + d.id + '" class="' + (m.playing ? 'on' : '') + '">▶ Bezig' + (m.playing ? ' ✓' : '') + '</button><button data-a="tellerPick" data-id="' + d.id + '">Teller wijzigen</button><button class="pri" data-a="match" data-id="' + d.id + '">Uitslag…</button></div></div>';
   }
@@ -1490,7 +1492,7 @@ function bracketPrint(k) {
   const res = DL.koResolve(state), R = DL.log2(br.size);
   const box = d => {
     const m = d.meta || {};
-    const lab = d.status === 'bord' ? 'Bord ' + m.board + ' · teller ' + pname(m.teller) : (d.status === 'gespeeld' && m.playedOn ? 'Bord ' + m.playedOn : '');
+    const lab = d.status === 'bord' ? 'Bord ' + m.board + (m.teller ? ' · teller ' + pname(m.teller) : ' · teller: zelf regelen') : (d.status === 'gespeeld' && m.playedOn ? 'Bord ' + m.playedOn : '');
     const row = i => {
       const p = d.players[i];
       if (d.bye && p == null) return '<div class="r bye"><span class="nm">vrij</span><span class="sc"></span></div>';

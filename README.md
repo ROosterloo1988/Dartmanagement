@@ -33,6 +33,7 @@ Voorbeelden staan in `voorbeelden/`, schermafbeeldingen in `schermafbeeldingen/`
 ```bash
 node tests/logic.test.js     # logica: 8/13/24/37 deelnemers × 2/4/6 borden, alle voorstellen, volledige simulatie
 node tests/ui.smoke.js       # klikt complete toernooien door in Chromium (Playwright)
+node tests/matrix.test.js    # speelt elke combinatie uit: schema's, byes, tellerkeuze per combinatie
 node tests/print.pdf.js      # maakt de voorbeeld-PDF's in voorbeelden/
 node tests/pwa.test.js       # webapp: service worker, manifest en offline openen
 ```
