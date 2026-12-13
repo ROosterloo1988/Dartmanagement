@@ -8,11 +8,23 @@ Maak tussendoor een back-up via **Beheer → Back-up exporteren**.
 
 Stappen: Inschrijven → Poules (voorstel kiezen, loten, verplaatsen) → Eindstanden per poule
 → Knock-out (winnaars- en verliezersronde) → Briefjes / Overzicht.
-Elke stap is terug te draaien met **↶ Ongedaan** bovenin.
+Elke stap is terug te draaien met **↶ Ongedaan** bovenin. Met 🌙/☀️ wissel je tussen een licht en donker thema.
+
+## Afdrukken
+
+Tab **Afdrukken** (eerst een voorbeeld, dan printen op A4). Alles is vooraf ingevuld met namen, bordnummers en tellers:
+
+- Poule-indeling om op te hangen
+- Poulebladen: uitslagentabel (kruistabel, voor/tegen/saldo, 180/HF, plaats) en speelvolgorde met teller
+- Wedstrijdbriefjes poules en knock-out (4 per A4, met legs, 180, HF, winnaar en teller)
+- Knock-outschema's (liggend) en lege briefjes
+
+Voorbeelden staan in `voorbeelden/`, schermafbeeldingen in `schermafbeeldingen/`.
 
 ## Tests
 
 ```bash
 node tests/logic.test.js     # logica: 8/13/24/37 deelnemers × 2/4/6 borden, alle voorstellen, volledige simulatie
 node tests/ui.smoke.js       # klikt complete toernooien door in Chromium (Playwright)
+node tests/print.pdf.js      # maakt de voorbeeld-PDF's in voorbeelden/
 ```
