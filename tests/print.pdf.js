@@ -47,6 +47,21 @@ fs.mkdirSync(OUT, { recursive: true });
     await page.click('[data-a="closePreview"]');
     console.log('PDF:', file);
   }
+  // lege formulieren (vooraf printen)
+  const LEEG = path.join(OUT, 'leeg'); fs.mkdirSync(LEEG, { recursive: true });
+  const blanks = [['blankRegister', null, 'inschrijflijst'], ['blankOverview', null, 'poule-indeling-leeg'], ['blank', null, 'wedstrijdbriefjes-leeg']];
+  for (const n of [3, 4, 5, 6, 7, 8]) { blanks.push(['blankPoolSheet', n, 'pouleblad-' + n + '-spelers']); blanks.push(['blankPoolSlips', n, 'poulebriefjes-' + n + '-spelers']); }
+  for (const n of [4, 8, 16, 32]) blanks.push(['blankBracket', n, 'knockout-' + n + '-spelers']);
+  for (const [doc, arg, file] of blanks) {
+    await page.click('[data-a="go"][data-v="print"]');
+    await page.locator(`[data-a="openDoc"][data-doc="${doc}"]` + (arg ? `[data-arg="${arg}"]` : '')).first().click();
+    await page.waitForSelector('.pr-preview');
+    await page.evaluate(([doc, arg]) => window.__dart.preparePrint({ doc, arg: arg == null ? null : String(arg) }), [doc, arg]);
+    await page.pdf({ path: path.join(LEEG, file + '.pdf'), preferCSSPageSize: true, printBackground: true });
+    await page.evaluate(() => document.body.classList.remove('printing'));
+    await page.click('[data-a="closePreview"]');
+    console.log('Leeg:', file);
+  }
   // thema-wissel
   await page.click('#btnTheme');
   const t = await page.evaluate(() => document.documentElement.dataset.theme);

@@ -288,6 +288,15 @@ main{padding:.9rem;max-width:1500px;margin:0 auto}
 .pr-pool h3 span{font-size:10pt;font-weight:400}
 .pr-pool ol{margin:0;padding-left:6mm;font-size:11pt}
 .pr-note{border:1pt dashed #000;padding:4mm;font-size:12pt}
+.pr-line{display:inline-block;width:62mm;border-bottom:.9pt solid #000;height:1.1em;vertical-align:baseline}
+.pr-line-s{width:18mm}
+.pr-pools.pr-blank .pr-pool ol{font-size:12pt;line-height:2.05}
+.pr-pools.pr-blank .pr-pool li{border-bottom:.6pt solid #999}
+.pr-pools.pr-blank .pr-pool h3{font-size:13pt}
+.pr-reg td{height:8.2mm}
+.pr-blankbr .pr-br{height:150mm}
+.pr-tab td.pr-name:empty{width:62mm}
+.pr-blankbr .pr-m .r{min-height:8mm}.pr-blankbr.pr-s16 .pr-m .r{min-height:6.6mm}.pr-blankbr.pr-s32 .pr-m .r{min-height:3.9mm}.pr-s32 .pr-m .nm{padding:0 1.2mm}
 </style>
 <style id="pageStyle">@page{size:A4 portrait;margin:9mm}</style>
 </head>
@@ -1388,11 +1397,11 @@ function boTxt(n) { return 'best of ' + n + ' leg' + (n > 1 ? 's' : ''); }
 function letterOf(i) { return String.fromCharCode(65 + i); }
 function slipHTML(o) {
   const st = state.settings.slipStats !== false;
-  const row = (p, i) => '<tr><td class="pr-n">' + (i + 1) + '</td><td class="pr-name">' + (p ? esc(pname(p)) + (o.tags && o.tags[i] ? ' <small>(' + esc(o.tags[i]) + ')</small>' : '') : '') + '</td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-w"><span class="pr-box"></span></td></tr>';
-  return '<div class="pr-slip"><div class="pr-sh"><b>' + esc(o.kop || '______________________') + '</b><span>Bord <b class="pr-big">' + (o.bord || '____') + '</b></span></div>' +
-    '<div class="pr-sh2"><span>' + esc(o.sub || '') + '</span><span>' + (o.bestOf ? boTxt(o.bestOf) : 'best of ____') + '</span><span class="pr-small">' + esc(state.name) + '</span></div>' +
+  const row = (p, i) => '<tr><td class="pr-n">' + (i + 1) + '</td><td class="pr-name">' + (o.names ? o.names[i] : p ? esc(pname(p)) + (o.tags && o.tags[i] ? ' <small>(' + esc(o.tags[i]) + ')</small>' : '') : '') + '</td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-w"><span class="pr-box"></span></td></tr>';
+  return '<div class="pr-slip"><div class="pr-sh"><b>' + (o.kopHTML || esc(o.kop || '______________________')) + '</b><span>Bord <b class="pr-big">' + (o.bordHTML || o.bord || '____') + '</b></span></div>' +
+    '<div class="pr-sh2"><span>' + esc(o.sub || '') + '</span><span>' + (o.boHTML || (o.bestOf ? boTxt(o.bestOf) : 'best of ____')) + '</span><span class="pr-small">' + (o.noTop ? '' : esc(state.name)) + '</span></div>' +
     '<table class="pr-tab"><thead><tr><th class="pr-n">#</th><th style="text-align:left">Naam</th><th class="pr-c">Legs</th>' + (st ? '<th class="pr-c">180</th><th class="pr-c">HF</th>' : '') + '<th class="pr-w">Winnaar</th></tr></thead><tbody>' + row(o.a, 0) + row(o.b, 1) + '</tbody></table>' +
-    '<div class="pr-sf"><span>Teller / schrijver: <b>' + (o.teller ? esc(pname(o.teller)) : '____________________') + '</b></span><span>Paraaf teller: __________</span></div></div>';
+    '<div class="pr-sf"><span>Teller / schrijver: <b>' + (o.tellerHTML || (o.teller ? esc(pname(o.teller)) : '____________________')) + '</b></span><span>Paraaf teller: __________</span></div></div>';
 }
 function slipPages(slips) {
   if (!slips.length) return '<section class="pr-page"><div class="pr-note">Er zijn op dit moment geen briefjes om af te drukken.</div></section>';
@@ -1409,13 +1418,17 @@ function poolSlipList(which) {
   return out;
 }
 function poolSheet(p) {
-  const n = p.players.length, sch = DL.poolSchedule(p.players), st = state.settings.slipStats !== false;
-  const L = pid => letterOf(p.players.indexOf(pid));
-  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">' + esc(state.name) + '</div><h1>Poule ' + esc(p.name) + '</h1></div><div class="pr-meta">Bord <b>' + p.board + '</b><br>' + boTxt(state.settings.bestOfPool) + '<br>' + n + ' spelers · ' + sch.length + ' wedstrijden</div></div>';
-  h += '<div class="pr-h2">Uitslagentabel</div><table class="pr-tab"><thead><tr><th class="pr-n"></th><th style="text-align:left">Naam</th>' + p.players.map((_, i) => '<th class="pr-c">' + letterOf(i) + '</th>').join('') + '<th class="pr-c">Gew.</th><th class="pr-c">Voor</th><th class="pr-c">Tegen</th><th class="pr-c">Saldo</th>' + (st ? '<th class="pr-c">180</th><th class="pr-c">HF</th>' : '') + '<th class="pr-c">Plaats</th></tr></thead><tbody>' +
-    p.players.map((pid, i) => '<tr><td class="pr-n">' + letterOf(i) + '</td><td class="pr-name">' + esc(pname(pid)) + '</td>' + p.players.map((_, j) => '<td class="pr-c' + (i === j ? ' pr-x' : '') + '"></td>').join('') + '<td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-c"></td></tr>').join('') + '</tbody></table>';
+  return poolSheetCore({ title: 'Poule ' + esc(p.name), board: String(p.board), bestOf: boTxt(state.settings.bestOfPool), ids: p.players, name: pid => esc(pname(pid)), top: esc(state.name) });
+}
+function poolSheetCore(o) {
+  const ids = o.ids, n = ids.length, sch = DL.poolSchedule(ids), st = state.settings.slipStats !== false;
+  const L = pid => letterOf(ids.indexOf(pid));
+  const nm = pid => { const x = o.name(pid); return x ? ' ' + x : ''; };
+  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">' + o.top + '</div><h1>' + o.title + '</h1></div><div class="pr-meta">Bord <b>' + o.board + '</b><br>' + o.bestOf + '<br>' + n + ' spelers · ' + sch.length + ' wedstrijden</div></div>';
+  h += '<div class="pr-h2">Uitslagentabel</div><table class="pr-tab"><thead><tr><th class="pr-n"></th><th style="text-align:left">Naam</th>' + ids.map((_, i) => '<th class="pr-c">' + letterOf(i) + '</th>').join('') + '<th class="pr-c">Gew.</th><th class="pr-c">Voor</th><th class="pr-c">Tegen</th><th class="pr-c">Saldo</th>' + (st ? '<th class="pr-c">180</th><th class="pr-c">HF</th>' : '') + '<th class="pr-c">Plaats</th></tr></thead><tbody>' +
+    ids.map((pid, i) => '<tr><td class="pr-n">' + letterOf(i) + '</td><td class="pr-name">' + o.name(pid) + '</td>' + ids.map((_, j) => '<td class="pr-c' + (i === j ? ' pr-x' : '') + '"></td>').join('') + '<td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td><td class="pr-c"></td>' + (st ? '<td class="pr-c"></td><td class="pr-c"></td>' : '') + '<td class="pr-c"></td></tr>').join('') + '</tbody></table>';
   const tab = list => '<table class="pr-tab"><thead><tr><th class="pr-n">#</th><th style="text-align:left">Wedstrijd</th><th>Uitslag</th><th style="text-align:left">Teller</th><th class="pr-n">✓</th></tr></thead><tbody>' +
-    list.map(({ m, k }) => '<tr><td class="pr-n">' + (k + 1) + '</td><td><b>' + L(m.a) + '</b> ' + esc(pname(m.a)) + ' – <b>' + L(m.b) + '</b> ' + esc(pname(m.b)) + '</td><td class="pr-res">__ – __</td><td>' + (m.t ? '<b>' + L(m.t) + '</b> ' + esc(pname(m.t)) : '') + '</td><td class="pr-n"><span class="pr-box"></span></td></tr>').join('') + '</tbody></table>';
+    list.map(({ m, k }) => '<tr><td class="pr-n">' + (k + 1) + '</td><td><b>' + L(m.a) + '</b>' + nm(m.a) + ' – <b>' + L(m.b) + '</b>' + nm(m.b) + '</td><td class="pr-res">__ – __</td><td>' + (m.t ? '<b>' + L(m.t) + '</b>' + nm(m.t) : '') + '</td><td class="pr-n"><span class="pr-box"></span></td></tr>').join('') + '</tbody></table>';
   const rows = sch.map((m, k) => ({ m, k }));
   h += '<div class="pr-h2">Speelvolgorde en tellers</div>';
   if (rows.length > 15) { const half = Math.ceil(rows.length / 2); h += '<div class="pr-two">' + tab(rows.slice(0, half)) + tab(rows.slice(half)) + '</div>'; }
@@ -1423,6 +1436,39 @@ function poolSheet(p) {
   h += '<p class="pr-small" style="margin-top:4mm">De teller is een speler uit deze poule die de wedstrijd niet zelf speelt. Vul na afloop de plaatsen in en geef ze door aan de wedstrijdtafel.</p></section>';
   return h;
 }
+/* ----- lege formulieren (vooraf printen, met de hand invullen) ----- */
+const BL = '<span class="pr-line"></span>', BLS = '<span class="pr-line pr-line-s"></span>';
+function lettersN(n) { return DL.range(n).map(letterOf); }
+function blankPoolSheet(n) {
+  return poolSheetCore({ title: 'Poule ' + BLS, board: BLS, bestOf: 'best of ' + BLS, ids: lettersN(n), name: () => '', top: 'Toernooi: ' + BL });
+}
+function blankPoolSlips(n) {
+  const sch = DL.poolSchedule(lettersN(n));
+  return slipPages(sch.map((m, k) => slipHTML({ kop: null, kopHTML: 'Poule ' + BLS + ' <span class="pr-small">(' + n + ' spelers)</span>', sub: 'Wedstrijd ' + (k + 1) + ' van ' + sch.length, bordHTML: BLS, boHTML: 'best of ' + BLS, names: [ '<b>' + m.a + '</b> ' + BL, '<b>' + m.b + '</b> ' + BL ], tellerHTML: '<b>' + m.t + '</b> ' + BL, noTop: true })));
+}
+function blankOverview() {
+  let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Poule-indeling</h1></div><div class="pr-meta">Aantal deelnemers: ' + BLS + '<br>best of ' + BLS + '</div></div><div class="pr-pools pr-blank">';
+  for (let i = 0; i < 9; i++) h += '<div class="pr-pool"><h3>Poule ' + BLS + ' <span>Bord ' + BLS + '</span></h3><ol type="A">' + lettersN(7).map(() => '<li>&nbsp;</li>').join('') + '</ol></div>';
+  return h + '</div></section>';
+}
+function blankRegister() {
+  let h = '';
+  for (let pg = 0; pg < 2; pg++) {
+    h += '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Inschrijflijst' + (pg ? ' (vervolg)' : '') + '</h1></div><div class="pr-meta">Datum: ' + BLS + '</div></div><table class="pr-tab pr-reg"><thead><tr><th class="pr-n">Nr</th><th style="text-align:left">Naam</th><th class="pr-c">Betaald</th><th class="pr-c">Poule</th><th class="pr-c">Plaats</th></tr></thead><tbody>';
+    for (let i = 1; i <= 30; i++) h += '<tr><td class="pr-n">' + (pg * 30 + i) + '</td><td></td><td class="pr-c"><span class="pr-box"></span></td><td class="pr-c"></td><td class="pr-c"></td></tr>';
+    h += '</tbody></table></section>';
+  }
+  return h;
+}
+function blankBracket(S) {
+  const R = DL.log2(S);
+  const box = withLab => '<div>' + (withLab ? '<div class="pr-lab">Bord ____ · Teller ______________</div>' : '') + '<div class="pr-m"><div class="r"><span class="nm"></span><span class="sc"></span></div><div class="r"><span class="nm"></span><span class="sc"></span></div></div></div>';
+  let h = '<section class="pr-page pr-land pr-s' + S + ' pr-blankbr"><div class="pr-head"><div><div class="pr-small">Toernooi: ' + BL + '</div><h1>Knock-out ' + S + ' spelers</h1></div><div class="pr-meta">Winnaarsronde ☐ &nbsp; Verliezersronde ☐<br>best of ' + BLS + ' · finale best of ' + BLS + '</div></div><div class="pr-br">';
+  for (let r = 0; r < R; r++) h += '<div class="pr-col"><div class="pr-rh">' + DL.roundName(S, r) + '</div><div class="pr-ms">' + DL.range(S >> (r + 1)).map(() => box(S <= 16)).join('') + '</div></div>';
+  h += '<div class="pr-col"><div class="pr-rh">Winnaar</div><div class="pr-ms"><div class="pr-champ">&nbsp;</div>' + (S >= 4 ? '<div><div class="pr-rh" style="height:auto;margin-bottom:1mm">3e/4e plaats</div>' + box(S <= 16) + '</div>' : '') + '</div></div>';
+  return h + '</div><p class="pr-small" style="margin-top:2mm">Tip: zet spelers uit dezelfde poule in verschillende helften (de 1e boven, de 2e onder), dan treffen ze elkaar pas in de finale. Vrijlotingen bij voorkeur voor poulewinnaars.</p></section>';
+}
+
 function poolOverview() {
   let h = '<section class="pr-page"><div class="pr-head"><div><div class="pr-small">' + esc(state.name) + '</div><h1>Poule-indeling</h1></div><div class="pr-meta">' + state.players.length + ' deelnemers<br>' + state.pools.length + ' poules · ' + boTxt(state.settings.bestOfPool) + '</div></div><div class="pr-pools pr-cols' + (state.pools.length <= 4 ? 2 : 3) + (state.pools.length > 9 ? ' pr-many' : '') + '">';
   h += state.pools.map(p => '<div class="pr-pool"><h3>Poule ' + esc(p.name) + ' <span>Bord ' + p.board + '</span></h3><ol type="A">' + p.players.map(pid => '<li>' + esc(pname(pid)) + '</li>').join('') + '</ol></div>').join('');
@@ -1469,9 +1515,14 @@ const DOCS = {
   koSlipsAll: { title: 'Briefjes – op een bord + wachtrij', build: () => slipPages(koSlipList(true)), mark: true },
   bracketW: { title: 'Schema winnaarsronde', land: true, build: () => bracketPrint('W') },
   bracketL: { title: 'Schema verliezersronde', land: true, build: () => bracketPrint('L') },
-  blank: { title: 'Lege wedstrijdbriefjes', build: () => slipPages([1, 2, 3, 4].map(() => slipHTML({}))) }
+  blank: { title: 'Lege wedstrijdbriefjes', build: () => slipPages([1, 2, 3, 4].map(() => slipHTML({ noTop: true }))) },
+  blankPoolSheet: { title: 'Leeg pouleblad', build: a => blankPoolSheet(+a), argTxt: a => a + ' spelers' },
+  blankPoolSlips: { title: 'Lege poulebriefjes', build: a => blankPoolSlips(+a), argTxt: a => a + ' spelers' },
+  blankBracket: { title: 'Leeg knock-outschema', land: true, build: a => blankBracket(+a), argTxt: a => a + ' spelers' },
+  blankOverview: { title: 'Lege poule-indeling', build: () => blankOverview() },
+  blankRegister: { title: 'Lege inschrijflijst (60 namen)', build: () => blankRegister() }
 };
-function docTitle(p) { const d = DOCS[p.doc]; let t = d.title; if (p.arg != null && p.arg !== 'all' && state.pools[+p.arg]) t += ' – poule ' + state.pools[+p.arg].name; return t; }
+function docTitle(p) { const d = DOCS[p.doc]; let t = d.title; if (d.argTxt) return t + ' – ' + d.argTxt(p.arg); if (p.arg != null && p.arg !== 'all' && state.pools[+p.arg]) t += ' – poule ' + state.pools[+p.arg].name; return t; }
 function buildDoc(p) { return DOCS[p.doc].build(p.arg); }
 function preparePrint(p) {
   const d = DOCS[p.doc];
@@ -1509,7 +1560,11 @@ function vPrint() {
     const a = koSlipMatches(false).length, b = koSlipMatches(true).length;
     h += '<div class="row">' + docBtn('koSlips', '✂ Briefjes wedstrijden op een bord (' + a + ')', null, 'pri') + docBtn('koSlipsAll', '✂ Op een bord + wachtrij (' + b + ')') + (s.ko.brackets.W && s.ko.brackets.W.size > 1 ? docBtn('bracketW', '🏆 Schema winnaarsronde') : '') + (s.ko.brackets.L && s.ko.brackets.L.size > 1 ? docBtn('bracketL', '🏆 Schema verliezersronde') : '') + '</div><p class="hint">Briefjes uit de wachtrij hebben nog geen bord en teller: die vul je in zodra de wedstrijd een bord krijgt.</p>';
   } else h += '<p class="muted">Beschikbaar zodra het knock-outschema is gemaakt.</p>';
-  h += '</div><div class="card"><h3>Overig</h3><div class="row">' + docBtn('blank', '✂ Lege wedstrijdbriefjes (4 per A4)') + '</div></div>';
+  h += '</div><div class="card"><h3>Lege formulieren – vooraf printen, met de hand invullen</h3><p class="hint">Handig als er op de toernooilocatie geen printer is. Bij de poules staan de speelvolgorde en de teller per wedstrijd al vast met letters (A, B, C…): je schrijft alleen de namen op het pouleblad en op de briefjes.</p>' +
+    '<p style="margin-bottom:.3rem"><b>Poulebladen</b> (uitslagentabel + speelvolgorde met tellers)</p><div class="row">' + [3, 4, 5, 6, 7, 8].map(n => docBtn('blankPoolSheet', n + ' spelers', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Wedstrijdbriefjes per poule</b> (alle wedstrijden met letters en teller)</p><div class="row">' + [3, 4, 5, 6, 7, 8].map(n => docBtn('blankPoolSlips', n + ' spelers (' + DL.rr(n) + ')', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Knock-outschema</b> (A4 liggend)</p><div class="row">' + [4, 8, 16, 32].map(n => docBtn('blankBracket', n + ' spelers', n)).join('') + '</div>' +
+    '<p style="margin:.9rem 0 .3rem"><b>Overig</b></p><div class="row">' + docBtn('blankRegister', '📝 Inschrijflijst') + docBtn('blankOverview', '📋 Poule-indeling') + docBtn('blank', '✂ Lege wedstrijdbriefjes (4 per A4)') + '</div></div>';
   return h;
 }
 function applyTheme() {
